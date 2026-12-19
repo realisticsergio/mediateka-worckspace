@@ -159,6 +159,127 @@ describe("GET /media", () => {
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("errors.page");
   });
+
+  describe("sorted by rating", () => {
+    const titles = (res: { body: unknown }): string[] =>
+      (res.body as { items: { title: string }[] }).items.map(
+        (item) => item.title,
+      );
+
+    // Created in this order, so "newest first" means the reverse.
+    beforeEach(async () => {
+      const items = [
+        { title: "Low", status: "completed", rating: 1 },
+        { title: "Mid", status: "completed", rating: 3 },
+        { title: "Planned", status: "planned" },
+        { title: "High1", status: "completed", rating: 5 },
+        { title: "Unrated", status: "completed" },
+        { title: "High2", status: "completed", rating: 5 },
+      ];
+      for (const item of items) {
+        await agent.post("/media").send({ ...item, type: "book" });
+      }
+    });
+
+    it("puts the highest rating first when order is not given", async () => {
+      const res = await agent.get("/media?sort=rating");
+
+      expect(res.status).toBe(200);
+      expect(titles(res)).toEqual([
+        "High2",
+        "High1",
+        "Mid",
+        "Low",
+        "Unrated",
+        "Planned",
+      ]);
+    });
+
+    it("treats order=desc as the default direction", async () => {
+      const implicit = await agent.get("/media?sort=rating");
+      const explicit = await agent.get("/media?sort=rating&order=desc");
+
+      expect(titles(explicit)).toEqual(titles(implicit));
+    });
+
+    it("puts the lowest rating first with order=asc", async () => {
+      const res = await agent.get("/media?sort=rating&order=asc");
+
+      expect(titles(res)).toEqual([
+        "Low",
+        "Mid",
+        "High2",
+        "High1",
+        "Unrated",
+        "Planned",
+      ]);
+    });
+
+    it("keeps items without a rating last in both directions", async () => {
+      for (const order of ["asc", "desc"]) {
+        const res = await agent.get(`/media?sort=rating&order=${order}`);
+
+        expect(titles(res).slice(-2)).toEqual(["Unrated", "Planned"]);
+      }
+    });
+
+    it("keeps the default order without sort", async () => {
+      const res = await agent.get("/media");
+
+      expect(titles(res)).toEqual([
+        "High2",
+        "Unrated",
+        "High1",
+        "Planned",
+        "Mid",
+        "Low",
+      ]);
+    });
+
+    it("ignores order when sort is not given", async () => {
+      const plain = await agent.get("/media");
+      const res = await agent.get("/media?order=asc");
+
+      expect(res.status).toBe(200);
+      expect(titles(res)).toEqual(titles(plain));
+    });
+
+    it("rejects an unknown sort value", async () => {
+      const res = await agent.get("/media?sort=title");
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("errors.sort");
+    });
+
+    it("rejects an unknown order value", async () => {
+      const res = await agent.get("/media?sort=rating&order=up");
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("errors.order");
+    });
+
+    it("follows one global order across pages", async () => {
+      const first = await agent.get("/media?sort=rating&page=1&perPage=4");
+      const second = await agent.get("/media?sort=rating&page=2&perPage=4");
+
+      expect([...titles(first), ...titles(second)]).toEqual([
+        "High2",
+        "High1",
+        "Mid",
+        "Low",
+        "Unrated",
+        "Planned",
+      ]);
+      expect(second.body).toMatchObject({ totalItems: 6, totalPages: 2 });
+    });
+
+    it("combines with the status filter", async () => {
+      const res = await agent.get("/media?sort=rating&status=completed");
+
+      expect(titles(res)).toEqual(["High2", "High1", "Mid", "Low", "Unrated"]);
+      expect(res.body).toMatchObject({ totalItems: 5 });
+    });
+  });
 });
 
 describe("another user's items", () => {
@@ -194,6 +315,26 @@ describe("another user's items", () => {
 
     expect(res.status).toBe(404);
     expect(await prisma.mediaItem.count()).toBe(1);
+  });
+
+  it("does not mix other users' ratings into a sorted list", async () => {
+    const otherAgent = request.agent(app);
+    await otherAgent
+      .post("/auth/login")
+      .send({ email: "other@example.com", password: "password123" });
+    await otherAgent
+      .post("/media")
+      .send({ title: "Theirs", type: "game", status: "completed", rating: 5 });
+    await agent
+      .post("/media")
+      .send({ title: "Mine", type: "book", status: "completed", rating: 2 });
+
+    const res = await agent.get("/media?sort=rating");
+
+    expect(res.body).toMatchObject({
+      items: [{ title: "Mine" }],
+      totalItems: 1,
+    });
   });
 
   it("lists only the user's own items", async () => {

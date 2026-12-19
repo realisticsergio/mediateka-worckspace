@@ -126,8 +126,12 @@ paths:
       tags: [Media]
       summary: List media items
       description: >
-        Returns the current user's items, newest first. Query keys that are not
-        listed here are dropped silently; they are not an error.
+        Returns the current user's items. Without `sort` the order is newest
+        first. With `sort=rating` items are ordered by rating (highest first
+        unless `order=asc`); items without a rating always come last, and items
+        with the same rating (or no rating) are ordered newest first. `order`
+        is ignored when `sort` is not given. Query keys that are not listed
+        here are dropped silently; they are not an error.
       security:
         - sessionCookie: []
       parameters:
@@ -136,6 +140,24 @@ paths:
           description: Return only items with this status.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: sort
+          in: query
+          description: >
+            Sort the list by this field. When it is not given, the list is
+            ordered newest first.
+          schema:
+            type: string
+            enum: [rating]
+          example: rating
+        - name: order
+          in: query
+          description: >
+            Direction of the sort. Used only together with `sort`; defaults to
+            `desc`.
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
         - name: page
           in: query
           schema:

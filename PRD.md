@@ -12,7 +12,9 @@ frontend, and the project runs locally only (no deployment).
 - Media list: create, read, update and delete items, each with a title, type
   (`book`, `movie`, `series`, `game`), status (`planned`, `in_progress`,
   `completed`), optional rating and completion date (`/media`).
-- List view: filter by status, paginate (`page`, `perPage`).
+- List view: filter by status, sort by rating (`sort=rating`, `order=asc|desc`,
+  default `desc`; items without a rating come last), paginate (`page`,
+  `perPage`).
 - API docs: Swagger UI at `/docs` and the raw OpenAPI file at
   `/docs/openapi.yaml`, both public.
 
@@ -61,5 +63,7 @@ three test files (`src/auth/auth.router.test.ts`,
 - Rule 8: `src/auth/auth.schema.ts:3` and `:7`; a duplicate email gives 409 at
   `src/auth/auth.service.ts:48-53`.
 - Pagination: `src/media/media.schema.ts:31-35` (`perPage` 1 to 100, default
-  20); order is newest first at `src/media/media.service.ts:51`.
+  20); order is newest first in `src/media/media.service.ts` when `sort` is
+  not given; `sort=rating` and `order` (`src/media/media.schema.ts:33-34`) order by rating
+  with `nulls: "last"`, then newest first.
 - Every `/media` route requires a session: `src/media/media.router.ts:14`.

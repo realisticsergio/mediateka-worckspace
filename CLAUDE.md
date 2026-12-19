@@ -12,6 +12,7 @@ pino, Vitest + supertest. Scripts live in `package.json`; setup steps live in
 - `PRD.md`: read before changing product behavior, business rules or the list
   of endpoints, and before answering "should X work like Y". It also holds the
   open questions the owner has not decided yet.
+- `ROADMAP.md`: read when picking the next task or asked what is planned.
 
 ## Checks
 

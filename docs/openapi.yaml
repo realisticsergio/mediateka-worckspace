@@ -188,20 +188,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MediaPage"
-              example:
-                items:
-                  - id: 2
-                    title: Dune
-                    type: book
-                    status: completed
-                    rating: 5
-                    completedAt: "2026-01-15T10:00:00.000Z"
-                    createdAt: "2026-01-10T09:00:00.000Z"
-                    updatedAt: "2026-01-15T10:00:00.000Z"
-                page: 1
-                perPage: 20
-                totalItems: 1
-                totalPages: 1
+              examples:
+                default:
+                  summary: GET /media
+                  value:
+                    items:
+                      - id: 2
+                        title: Dune
+                        type: book
+                        status: completed
+                        rating: 5
+                        completedAt: "2026-01-15T10:00:00.000Z"
+                        createdAt: "2026-01-10T09:00:00.000Z"
+                        updatedAt: "2026-01-15T10:00:00.000Z"
+                    page: 1
+                    perPage: 20
+                    totalItems: 1
+                    totalPages: 1
+                filteredByType:
+                  summary: GET /media?type=series
+                  description: >
+                    Only series are returned, and the totals count only them.
+                  value:
+                    items:
+                      - id: 7
+                        title: Dark
+                        type: series
+                        status: in_progress
+                        rating: null
+                        completedAt: null
+                        createdAt: "2026-02-03T18:30:00.000Z"
+                        updatedAt: "2026-02-03T18:30:00.000Z"
+                      - id: 4
+                        title: Fargo
+                        type: series
+                        status: completed
+                        rating: 4
+                        completedAt: "2026-01-28T21:00:00.000Z"
+                        createdAt: "2026-01-12T12:00:00.000Z"
+                        updatedAt: "2026-01-28T21:00:00.000Z"
+                    page: 1
+                    perPage: 20
+                    totalItems: 2
+                    totalPages: 1
         "400":
           $ref: "#/components/responses/ValidationError"
         "401":

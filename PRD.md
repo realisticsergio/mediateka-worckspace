@@ -12,7 +12,8 @@ frontend, and the project runs locally only (no deployment).
 - Media list: create, read, update and delete items, each with a title, type
   (`book`, `movie`, `series`, `game`), status (`planned`, `in_progress`,
   `completed`), optional rating and completion date (`/media`).
-- List view: filter by status, sort by rating (`sort=rating`, `order=asc|desc`,
+- List view: filter by status and by type (`status`, `type`; one value each,
+  combined with AND), sort by rating (`sort=rating`, `order=asc|desc`,
   default `desc`; items without a rating come last), paginate (`page`,
   `perPage`).
 - API docs: Swagger UI at `/docs` and the raw OpenAPI file at
@@ -50,8 +51,8 @@ three test files (`src/auth/auth.router.test.ts`,
 
 ## Business rules taken from code
 
-- Rule 1: `src/media/media.service.ts:74-83` (`getById`, `where: { id, userId }`,
-  404), `:103-125` (`update`), `:127-134` (`remove`).
+- Rule 1: `src/media/media.service.ts:76-85` (`getById`, `where: { id, userId }`,
+  404), `:105-127` (`update`), `:129-136` (`remove`).
 - Rule 2: `src/media/media.schema.ts:9`.
 - Rule 3: `src/media/completion-rule.ts:22-31` (rating on a non-completed item
   raises a `ZodError`, shown as 400).
@@ -62,10 +63,14 @@ three test files (`src/auth/auth.router.test.ts`,
 - Rule 7: `src/auth/auth.service.ts:9`.
 - Rule 8: `src/auth/auth.schema.ts:3` and `:7`; a duplicate email gives 409 at
   `src/auth/auth.service.ts:48-53`.
-- Pagination: `src/media/media.schema.ts:35-36` (`perPage` 1 to 100, default
+- Pagination: `src/media/media.schema.ts:36-37` (`perPage` 1 to 100, default
   20).
+- List filters: `status` and `type` (`src/media/media.schema.ts:32-33`) go into
+  one `where` with `userId` (`src/media/media.service.ts:50`), so they combine
+  with AND and the totals count only the filtered items. An unknown or empty
+  value is a 400.
 - List order: newest first when `sort` is not given
-  (`src/media/media.service.ts:49,54`). `sort=rating` and `order`
-  (`src/media/media.schema.ts:33-34`) order by rating, `desc` by default, with
-  `nulls: "last"`, then newest first (`src/media/media.service.ts:51-54`).
+  (`src/media/media.service.ts:51,56`). `sort=rating` and `order`
+  (`src/media/media.schema.ts:34-35`) order by rating, `desc` by default, with
+  `nulls: "last"`, then newest first (`src/media/media.service.ts:53-56`).
 - Every `/media` route requires a session: `src/media/media.router.ts:14`.

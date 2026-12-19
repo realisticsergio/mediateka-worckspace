@@ -5,6 +5,7 @@ import { applyCompletionRule } from "./completion-rule.ts";
 import type {
   CreateMediaInput,
   MediaStatusValue,
+  MediaTypeValue,
   UpdateMediaInput,
 } from "./media.schema.ts";
 
@@ -27,6 +28,7 @@ export type MediaItem = Prisma.MediaItemGetPayload<{
 
 type ListParams = {
   status?: MediaStatusValue;
+  type?: MediaTypeValue;
   sort?: "rating";
   order?: "asc" | "desc";
   page: number;
@@ -43,9 +45,9 @@ type MediaPage = {
 
 export async function list(
   userId: number,
-  { status, sort, order = "desc", page, perPage }: ListParams,
+  { status, type, sort, order = "desc", page, perPage }: ListParams,
 ): Promise<MediaPage> {
-  const where = { userId, status };
+  const where = { userId, status, type };
   const newestFirst = [{ createdAt: "desc" }, { id: "desc" }] as const;
   // Items without a rating come last in both directions.
   const orderBy: Prisma.MediaItemOrderByWithRelationInput[] =

@@ -50,8 +50,8 @@ three test files (`src/auth/auth.router.test.ts`,
 
 ## Business rules taken from code
 
-- Rule 1: `src/media/media.service.ts:66-75` (`getById`, `where: { id, userId }`,
-  404), `:95-117` (`update`), `:119-126` (`remove`).
+- Rule 1: `src/media/media.service.ts:74-83` (`getById`, `where: { id, userId }`,
+  404), `:103-125` (`update`), `:127-134` (`remove`).
 - Rule 2: `src/media/media.schema.ts:9`.
 - Rule 3: `src/media/completion-rule.ts:22-31` (rating on a non-completed item
   raises a `ZodError`, shown as 400).
@@ -62,8 +62,10 @@ three test files (`src/auth/auth.router.test.ts`,
 - Rule 7: `src/auth/auth.service.ts:9`.
 - Rule 8: `src/auth/auth.schema.ts:3` and `:7`; a duplicate email gives 409 at
   `src/auth/auth.service.ts:48-53`.
-- Pagination: `src/media/media.schema.ts:31-35` (`perPage` 1 to 100, default
-  20); order is newest first in `src/media/media.service.ts` when `sort` is
-  not given; `sort=rating` and `order` (`src/media/media.schema.ts:33-34`) order by rating
-  with `nulls: "last"`, then newest first.
+- Pagination: `src/media/media.schema.ts:35-36` (`perPage` 1 to 100, default
+  20).
+- List order: newest first when `sort` is not given
+  (`src/media/media.service.ts:49,54`). `sort=rating` and `order`
+  (`src/media/media.schema.ts:33-34`) order by rating, `desc` by default, with
+  `nulls: "last"`, then newest first (`src/media/media.service.ts:51-54`).
 - Every `/media` route requires a session: `src/media/media.router.ts:14`.

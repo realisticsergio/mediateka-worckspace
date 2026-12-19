@@ -13,6 +13,8 @@ frontend, and the project runs locally only (no deployment).
   (`book`, `movie`, `series`, `game`), status (`planned`, `in_progress`,
   `completed`), optional rating and completion date (`/media`).
 - List view: filter by status, paginate (`page`, `perPage`).
+- API docs: Swagger UI at `/docs` and the raw OpenAPI file at
+  `/docs/openapi.yaml`, both public.
 
 ## Business rules
 

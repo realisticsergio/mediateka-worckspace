@@ -54,6 +54,13 @@ Each feature folder splits into `*.router.ts`, `*.controller.ts`,
   (`{ message }`, and for 400 `{ message, errors: { field: [messages] } }`).
 - Token hashing: `hashToken` in `src/helpers/hash-token.ts`.
 
+## API docs
+
+`docs/openapi.yaml` (OpenAPI 3.1, English) is written by hand and served at
+`/docs` (Swagger UI) and `/docs/openapi.yaml` by `src/docs/docs.router.ts`.
+Change it in the same commit as any endpoint, schema, status code or business
+rule. `src/docs/docs.test.ts` fails when a route and the file disagree.
+
 ## Traps
 
 - Scope every media query by `userId`. Another user's item returns 404, never

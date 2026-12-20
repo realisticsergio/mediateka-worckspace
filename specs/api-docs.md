@@ -10,17 +10,22 @@ together.
 
 ## Scope
 
-- `docs/openapi.yaml`: hand-written OpenAPI **3.1**, in **English**.
-- Two routes, public (no session), mounted in `src/app.ts` before `notFound`:
+- `docs/openapi.yaml`: hand-written OpenAPI **3.1**, in **English**, parsed with
+  the `yaml` package.
+- Two public routes (no session), reachable before the "route not found"
+  handler:
   - `GET /docs`: Swagger UI.
   - `GET /docs/openapi.yaml`: the raw file.
-- New dependencies: `swagger-ui-express` and a YAML parser (`yaml` or
-  `js-yaml`), plus their `@types/*` packages if needed. No others.
-- A test that keeps the description and the code in step.
-- A rule in `CLAUDE.md`, and `/docs` added to the endpoint list in `PRD.md`.
+- A check that keeps the description and the code in step.
+- A project rule: any change to an endpoint, schema, status code or business
+  rule updates `docs/openapi.yaml` in the same change.
+- `/docs` and `/docs/openapi.yaml` are listed among the endpoints in `PRD.md`.
 
-Out of scope: generating the description from Zod schemas, authentication for
-`/docs`, any change to existing endpoint behavior.
+## Out of scope
+
+- Generating the description from Zod schemas.
+- Authentication for `/docs`.
+- Any change to existing endpoint behavior.
 
 ## Document contents
 
@@ -65,20 +70,21 @@ origin. A session lasts 7 days.
 - `Error`: `{ message }`.
 - `ValidationError`: `{ message, errors: { <field>: [messages] } }`.
 
-Request bodies set `additionalProperties: false` (the code uses
-`z.strictObject`).
+Request bodies set `additionalProperties: false`: unknown fields are rejected.
 
 ### Responses
 
-Describe every code the code returns, reuse `components.responses`:
+Every status code the API returns is described, with shared definitions in
+`components.responses`:
 
 - 400 `ValidationError`: bad body, query or id; unknown body fields; empty
   `PATCH` body; malformed JSON (`errors.body`).
-- 401 `Error`: missing, invalid or expired session.
+- 401 `Error` (`Unauthorized`): missing, invalid or expired session on a
+  protected endpoint.
+- 401 `Error` (`Invalid email or password`): `POST /auth/login` with wrong
+  credentials. The example uses this message verbatim.
 - 404 `Error`: item not found or belongs to another user.
 - 409 `Error`: `POST /auth/register` with an email that already exists.
-- 401 on `POST /auth/login` for wrong credentials: check the message in
-  `auth.service.ts` and use it verbatim in the example.
 
 Each operation has at least one request example and one response example.
 
@@ -100,47 +106,48 @@ Each operation has at least one request example and one response example.
   - Duplicate title and type are allowed.
 - `{id}` is an integer from 1 to 2147483647.
 
-## Tests
+## Done when
 
-New file `src/docs/docs.test.ts` (tests sit next to the code):
+- [ ] `docs/openapi.yaml` parses and declares `openapi: 3.1.x`.
+- [ ] The set of (method, path) pairs in the YAML equals the set of routes in
+      the Express app (excluding `/docs*`); a route missing from the YAML, or a
+      YAML operation without a route, fails the automated check.
+- [ ] `GET /docs/openapi.yaml` without a session returns 200, content type
+      `application/yaml`, and exactly the content of `docs/openapi.yaml`.
+- [ ] `GET /docs/` without a session returns 200 HTML that contains the Swagger
+      UI page.
+- [ ] An unknown path outside `/docs` (for example `GET /nope`) still returns
+      404 `{ "message": "Route not found" }`.
+- [ ] All nine endpoints in the table above are described, each with at least
+      one request example and one response example.
+- [ ] Every status code listed under "Responses" appears in the operations that
+      can return it.
+- [ ] `sessionCookie` is declared and applied to `GET /auth/me` and all
+      `/media` operations, and to no other operation.
+- [ ] The failed-login example shows `Invalid email or password`.
+- [ ] `PRD.md` lists `/docs` and `/docs/openapi.yaml` among the endpoints.
+- [ ] The rule about updating `docs/openapi.yaml` together with the code is
+      written in the project instructions.
 
-1. `docs/openapi.yaml` parses and declares `openapi: 3.1.x`.
-2. The set of (method, path) pairs in the YAML equals the set of routes in the
-   Express app (read from the router stacks, with `:id` mapped to `{id}`),
-   excluding `/docs*`. A route missing from the YAML, or a YAML operation
-   without a route, fails the test.
-3. `GET /docs/openapi.yaml` returns 200 and the file content without a session.
-4. `GET /docs/` returns 200 HTML without a session.
-5. Existing behavior is unchanged: an unknown path still returns 404
-   `Route not found`.
+## Edge cases
 
-The "another user's item" case does not apply: no media is read or written.
-
-## Rule for CLAUDE.md
-
-Add under "Traps" or a new short section: any change to an endpoint, schema,
-status code or business rule updates `docs/openapi.yaml` in the same change;
-the docs test fails otherwise. Also add `docs/openapi.yaml` and the `/docs`
-routes to "Reuse" if useful.
-
-## PRD.md change
-
-Add `/docs` (Swagger UI) and `/docs/openapi.yaml` to the list of endpoints in
-"Core features". Mark ROADMAP task 1 as done when finished.
-
-## Commits (straight to `main`)
-
-1. This spec.
-2. Implementation: dependencies, YAML, routes, test, CLAUDE.md and PRD.md
-   edits.
-
-## Checks
-
-`npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`.
-Prettier must accept `docs/openapi.yaml` and the new test file.
-
-## Open points for implementation
-
-- Choose `yaml` or `js-yaml` (prefer the one with built-in types).
-- Confirm the exact 401 message for failed login in `auth.service.ts`.
-- Mounting order: `/docs` must come before `notFound`.
+- **Protected endpoint tried in Swagger UI without logging in:** the request
+  returns 401 `{ "message": "Unauthorized" }`. The description in
+  `info.description` tells the reader to call `POST /auth/login` or
+  `POST /auth/register` first.
+- **Expired session (older than 7 days) in Swagger UI:** the same 401; the
+  reader logs in again.
+- **Logout without a session:** `POST /auth/logout` still returns 204.
+- **Wrong credentials in `POST /auth/login`:** 401
+  `{ "message": "Invalid email or password" }`, never revealing whether the
+  email exists.
+- **`/docs` without a trailing slash:** redirects (301) to `/docs/`.
+- **Unknown path under `/docs`** (for example `/docs/unknown` or
+  `/docs/openapi.json`): the Swagger UI page is served with 200, not a 404. The
+  only raw file route is `/docs/openapi.yaml`.
+- **Unknown path outside `/docs`:** 404 `{ "message": "Route not found" }`
+  (unchanged).
+- **A new or changed endpoint without an update to `docs/openapi.yaml`:** the
+  automated check fails.
+- **Try-it-out for an item of another user:** 404, the same as for a missing
+  item.

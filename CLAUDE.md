@@ -13,6 +13,15 @@ pino, Vitest + supertest. Scripts live in `package.json`; setup steps live in
   of endpoints, and before answering "should X work like Y". It also holds the
   open questions the owner has not decided yet.
 - `ROADMAP.md`: read when picking the next task or asked what is planned.
+  Each line starts with a status. Statuses go `todo` -> `in progress` (set it
+  when you take the task) -> `done` (set it after the task is finished).
+- `docs/specs/`: one spec per feature. Read the feature's spec before changing
+  or extending that feature, and add a spec there for a new feature.
+- `docs/openapi.yaml` (OpenAPI 3.1, English): written by hand and served at
+  `/docs` (Swagger UI) and `/docs/openapi.yaml` by `src/docs/docs.router.ts`.
+  Change it in the same commit as any endpoint, schema, status code or
+  business rule. `src/docs/docs.test.ts` fails when a route and the file
+  disagree.
 
 ## Checks
 
@@ -53,13 +62,6 @@ Each feature folder splits into `*.router.ts`, `*.controller.ts`,
   `ZodError`; `src/middleware/error-handler.ts` shapes the response
   (`{ message }`, and for 400 `{ message, errors: { field: [messages] } }`).
 - Token hashing: `hashToken` in `src/helpers/hash-token.ts`.
-
-## API docs
-
-`docs/openapi.yaml` (OpenAPI 3.1, English) is written by hand and served at
-`/docs` (Swagger UI) and `/docs/openapi.yaml` by `src/docs/docs.router.ts`.
-Change it in the same commit as any endpoint, schema, status code or business
-rule. `src/docs/docs.test.ts` fails when a route and the file disagree.
 
 ## Traps
 

@@ -15,7 +15,7 @@ pino, Vitest + supertest. Scripts live in `package.json`; setup steps live in
 - `ROADMAP.md`: read when picking the next task or asked what is planned.
   Each line starts with a status. Statuses go `todo` -> `in progress` (set it
   when you take the task) -> `done` (set it after the task is finished).
-- `docs/specs/`: one spec per feature. Read the feature's spec before changing
+- `specs/`: one spec per feature. Read the feature's spec before changing
   or extending that feature, and add a spec there for a new feature.
 - `docs/openapi.yaml` (OpenAPI 3.1, English): written by hand and served at
   `/docs` (Swagger UI) and `/docs/openapi.yaml` by `src/docs/docs.router.ts`.
